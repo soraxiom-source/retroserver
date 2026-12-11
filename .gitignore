@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+emulator/*
+!emulator/install.py
+data/
+*.gba
+*.gb
+*.gbc
+*.sav
+*.srm
+*.state
+.DS_Store

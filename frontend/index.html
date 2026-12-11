@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111b19">
+  <title>SORAXIOM RetroServer</title>
+  <link rel="manifest" href="/assets/manifest.webmanifest">
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="apple-touch-icon" href="/assets/icon-192.png">
+  <link rel="stylesheet" href="/assets/style.css?v=10">
+  <script type="module" src="/assets/app.js?v=10"></script>
+</head>
+<body>
+<main id="library" class="shell">
+  <header class="library-head">
+    <div><p class="brand">SORAXIOM HACK</p><h1>RetroServer</h1></div>
+    <div class="row">
+      <label id="rom-picker" class="file-button">ROMを追加
+        <input id="rom-files" type="file" accept=".gba,.gbc,.gb" multiple>
+      </label>
+      <button id="refresh">一覧を更新</button>
+    </div>
+  </header>
+  <div class="filters">
+    <input id="search" type="search" aria-label="ゲーム名を検索" placeholder="ゲーム名・ファイル名を検索">
+    <select id="system" aria-label="機種"><option value="">すべての機種</option><option value="gba">GBA</option><option value="gbc">GBC</option><option value="gb">GB</option></select>
+    <select id="view" aria-label="表示するゲーム"><option value="">すべてのゲーム</option><option value="recent">最近プレイ</option><option value="favorite">お気に入り</option></select>
+  </div>
+  <p id="library-status" role="status"></p>
+  <p id="rom-upload-status" class="status" role="status" hidden></p>
+  <ul id="games" class="games"></ul>
+</main>
+<main id="play" hidden>
+  <header class="play-head">
+    <button id="back" aria-label="ゲーム一覧に戻る">← 一覧</button>
+    <h1 id="game-title"></h1>
+    <button id="expand" aria-pressed="false">拡大</button>
+    <button id="settings" aria-label="セーブ・操作設定">設定</button>
+  </header>
+  <p id="status" class="status" role="status">Macのセーブを確認中…</p>
+  <button id="takeover" hidden>この端末で引き継ぐ</button>
+  <section class="console" aria-label="プレイ画面">
+    <div class="display"><div id="emulator"></div></div>
+    <div id="touch-controls" hidden>
+      <div class="dpad" id="dpad" aria-label="十字キー">
+        <span data-key="4">▲</span><span data-key="6">◀</span><span aria-hidden="true">●</span><span data-key="7">▶</span><span data-key="5">▼</span>
+      </div>
+      <button class="pad l gba-only" data-key="10">L</button><button class="pad r gba-only" data-key="11">R</button>
+      <button class="pad a" data-key="8">A</button><button class="pad b" data-key="0">B</button>
+      <button class="pad select" data-key="2">SELECT</button><button class="pad start" data-key="3">START</button>
+    </div>
+  </section>
+  <div class="quick">
+    <button id="normal-view" hidden>標準表示に戻す</button>
+    <button id="audio-resume" hidden>音声を有効にする</button>
+    <button id="sync" disabled>Macへ同期</button>
+    <button id="pause" disabled>一時停止</button>
+    <button id="speed" aria-pressed="false" disabled>早送り</button>
+    <label>音量 <input id="volume" type="range" min="0" max="1" step="0.05" value="0.7" disabled></label>
+  </div>
+  <dialog id="panel">
+    <form method="dialog" class="panel-head"><h2>セーブと操作設定</h2><button>閉じる</button></form>
+    <section>
+      <h3>通常セーブ</h3>
+      <p id="last-sync"></p>
+      <div class="row">
+        <a id="export">Macの .sav</a><a id="rtc-export" hidden>Macの .rtc</a>
+        <label class="file-button">.sav を読み込む<input id="import" type="file" accept=".sav,.srm" disabled></label>
+        <button id="draft-export" hidden>未同期 .sav</button>
+        <button id="use-server" hidden>Macのセーブで開き直す</button>
+        <button id="draft-rtc" hidden>未同期 .rtc</button>
+        <button id="recovered-save" hidden>引き継ぎ前の未同期 .sav</button>
+        <button id="recovered-rtc" hidden>引き継ぎ前の未同期 .rtc</button>
+      </div>
+    </section>
+    <section>
+      <h3>ステートセーブ</h3>
+      <ol id="states" class="states"></ol>
+      <p id="state-status" role="status"></p>
+    </section>
+    <section>
+      <h3>操作</h3>
+      <p id="emulation-rate" class="hint" hidden></p>
+      <div class="row">
+        <button id="remap" disabled>キー・コントローラー割り当て</button>
+        <button id="reset" disabled>リセット</button>
+        <button id="video-mode" hidden>互換表示で開き直す</button>
+        <button id="audio-mode">音声なしで開き直す</button>
+      </div>
+      <p class="hint">PCではゲーム画面にフォーカスして操作します。</p>
+      <div class="layout">
+        <label>左右の配置<select id="hand"><option value="normal">十字キー左</option><option value="swap">十字キー右</option></select></label>
+        <label>サイズ<input id="scale" type="range" min="0.70" max="1.15" step="0.05" value="1"></label>
+        <label>透明度<input id="opacity" type="range" min="0.30" max="1" step="0.05" value="1"></label>
+        <label>左右の余白<input id="inset" type="range" min="1" max="11" step="1" value="3"></label>
+        <label>上下位置<input id="offset" type="range" min="-16" max="16" step="1" value="0"></label>
+      </div>
+    </section>
+    <section>
+      <h3>オフライン</h3>
+      <button id="pin">このゲームを端末に保存</button>
+      <p id="offline-status" role="status"></p>
+    </section>
+  </dialog>
+</main>
+</body>
+</html>
